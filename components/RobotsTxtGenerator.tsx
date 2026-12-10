@@ -149,14 +149,11 @@ export default function RobotsTxtGenerator({
   const [showManualModal, setShowManualModal] = useState(false);
   const [promptCopied, setPromptCopied] = useState(false);
 
-  // System Event Logs
-  const [logs, setLogs] = useState<{ id: string; time: string; text: string }[]>(() => {
-    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    return [
-      { id: "log-init", time, text: "System initialized. Welcome to Pinkbot Control Room." },
-      { id: "log-preset", time, text: "Loaded default crawl policy rules." }
-    ];
-  });
+  // Initial messages have no event time, so static HTML and browser hydration agree.
+  const [logs, setLogs] = useState<{ id: string; time: string; text: string }[]>([
+    { id: "log-init", time: "--:--:--", text: "System initialized. Welcome to Pinkbot Control Room." },
+    { id: "log-preset", time: "--:--:--", text: "Loaded default crawl policy rules." },
+  ]);
 
   const addLog = (text: string) => {
     const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -224,12 +221,23 @@ Once created, explain how I can import and render <RobotsTxtGenerator /> in my l
     }
   }, [generatedRobotsTxt, onExport]);
 
-  // Track validation logging
-  useEffect(() => {
-    if (testPath !== "/" || testUserAgent !== "*") {
-      addLog(`Validation test requested for path: "${testPath}" (${testUserAgent})`);
+  const logValidation = (path: string, userAgent: string) => {
+    if (path !== "/" || userAgent !== "*") {
+      addLog(`Validation test requested for path: "${path}" (${userAgent})`);
     }
-  }, [testPath, testUserAgent]);
+  };
+
+  const changeTestPath = (path: string) => {
+    if (path === testPath) return;
+    setTestPath(path);
+    logValidation(path, testUserAgent);
+  };
+
+  const changeTestUserAgent = (userAgent: string) => {
+    if (userAgent === testUserAgent) return;
+    setTestUserAgent(userAgent);
+    logValidation(testPath, userAgent);
+  };
 
   // Handle Preset Load
   const loadPreset = (presetKey: keyof typeof PRESETS) => {
@@ -499,8 +507,9 @@ Once created, explain how I can import and render <RobotsTxtGenerator /> in my l
       setImportText("");
       addLog("Successfully parsed and loaded raw robots.txt input");
       setActiveTab("edit");
-    } catch (e: any) {
-      setImportError(`Failed to parse content: ${e.message || "Unknown error"}`);
+    } catch (error: unknown) {
+      const message = error instanceof Error && error.message ? error.message : "Unknown error";
+      setImportError(`Failed to parse content: ${message}`);
     }
   };
 
@@ -848,8 +857,10 @@ Once created, explain how I can import and render <RobotsTxtGenerator /> in my l
                                 <select
                                   value={rule.type}
                                   onChange={(e) => {
-                                    updateRule(group.id, rule.id, { type: e.target.value as any });
-                                    addLog(`Changed rule type to: ${e.target.value}`);
+                                    const type = e.target.value;
+                                    if (type !== "Allow" && type !== "Disallow") return;
+                                    updateRule(group.id, rule.id, { type });
+                                    addLog(`Changed rule type to: ${type}`);
                                   }}
                                   className="bg-zinc-950 border border-zinc-800 rounded-lg py-1.5 px-2.5 text-xs text-zinc-400 focus:outline-none focus:border-pink-500/50 font-mono cursor-pointer"
                                 >
@@ -914,14 +925,14 @@ Once created, explain how I can import and render <RobotsTxtGenerator /> in my l
                     <input
                       type="text"
                       value={testUserAgent}
-                      onChange={(e) => setTestUserAgent(e.target.value)}
+                      onChange={(e) => changeTestUserAgent(e.target.value)}
                       placeholder="Googlebot"
                       className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg py-1.5 px-3 text-xs text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-pink-500/50 font-mono transition-colors"
                     />
                     <select
                       onChange={(e) => {
                         if (e.target.value) {
-                          setTestUserAgent(e.target.value);
+                          changeTestUserAgent(e.target.value);
                           e.target.value = "";
                         }
                       }}
@@ -942,7 +953,7 @@ Once created, explain how I can import and render <RobotsTxtGenerator /> in my l
                   <input
                     type="text"
                     value={testPath}
-                    onChange={(e) => setTestPath(e.target.value)}
+                    onChange={(e) => changeTestPath(e.target.value)}
                     placeholder="/admin/dashboard"
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-lg py-1.5 px-3 text-xs text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-pink-500/50 font-mono transition-colors"
                   />
