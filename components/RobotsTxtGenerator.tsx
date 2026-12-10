@@ -925,7 +925,9 @@ Once created, explain how I can import and render <RobotsTxtGenerator /> in my l
                     <input
                       type="text"
                       value={testUserAgent}
-                      onChange={(e) => changeTestUserAgent(e.target.value)}
+                      onChange={(e) => {
+                        changeTestUserAgent(e.target.value);
+                      }}
                       placeholder="Googlebot"
                       className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg py-1.5 px-3 text-xs text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-pink-500/50 font-mono transition-colors"
                     />
@@ -953,7 +955,9 @@ Once created, explain how I can import and render <RobotsTxtGenerator /> in my l
                   <input
                     type="text"
                     value={testPath}
-                    onChange={(e) => changeTestPath(e.target.value)}
+                    onChange={(e) => {
+                        changeTestPath(e.target.value);
+                      }}
                     placeholder="/admin/dashboard"
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-lg py-1.5 px-3 text-xs text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-pink-500/50 font-mono transition-colors"
                   />
